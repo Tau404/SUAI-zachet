@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Статический макет тренажёра подготовки к зачётам.">
+<meta name="description" content="Тренажёр подготовки к зачётам с тестами по конспектам.">
+<link rel="stylesheet" href="/assets/katex/katex.min.css">
 <meta name="theme-color" content="#f5f7fb">
 <title>Зачёт — тренажёр подготовки</title>
 <style>
@@ -79,15 +80,7 @@
   .mock-button.primary { background: var(--blue); color: white; border-color: var(--blue); }
   .button-icon { font-weight: 600; font-size: 1.08em; }
   .panel-top { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap; }
-  .new-topic { color: var(--link); font-weight: 700; font-size: 0.81rem; }
   .topics { list-style: none; display: grid; gap: 0.5rem; margin: 1rem 0 0; padding: 0; }
-  .topic { border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 0.62rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.64rem; align-items: center; }
-  .topic.current { background: #edf3ff; border-color: #b6cbfb; }
-  .topic-mark { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 4px; background: #eff3f9; color: #445e84; font-size: 0.72rem; font-weight: 800; }
-  .current .topic-mark { background: #d8e6ff; color: #1546ad; }
-  .topic-name { font-size: 0.82rem; font-weight: 750; display: block; line-height: 1.3; }
-  .topic-meta { font-size: 0.73rem; color: var(--muted); display: block; margin-top: 0.15rem; }
-  .topic-result { font-size: 0.76rem; font-weight: 700; color: var(--link); display: block; margin-top: 0.24rem; }
   .history-shortcut { display: inline-block; margin-top: 1rem; color: var(--link); font-size: 0.81rem; font-weight: 700; }
   .footer { border-top: 1px solid var(--line); color: var(--muted); }
   .footer-inner { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; justify-content: space-between; padding-block: 1rem; font-size: 0.78rem; }
@@ -113,14 +106,19 @@
   .pager-arrow.previous { color: #718096; background: #f5f7fb; border-color: var(--line); }
   .review-line { display: grid; gap: 0.38rem; margin-block: 1rem; }
   .review-line p { color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+  .math-text { min-width: 0; max-width: 100%; overflow-x: auto; white-space: pre-line; }
+  .math-text .katex-display { margin: 0.5em 0; padding-block: 0.15rem; overflow-x: auto; overflow-y: hidden; }
+  .answer input { flex: 0 0 auto; }
   .status { width: fit-content; border-radius: 4px; background: #fff1e7; color: #923b16; font-size: 0.78rem; font-weight: 750; padding: 0.25rem 0.48rem; }
   .attempts { list-style: none; display: grid; gap: 0.6rem; padding: 0; margin: 0; }
-  .attempt { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.84rem 0; border-bottom: 1px solid var(--line); }
+  .attempt { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: start; gap: 0.5rem 1rem; padding: 0.84rem 0; border-bottom: 1px solid var(--line); }
   .attempt:first-child { padding-top: 0; }
   .attempt:last-child { padding-bottom: 0; border-bottom: 0; }
   .attempt strong, .attempt small { display: block; }
+  .attempt strong { overflow-wrap: anywhere; }
   .attempt small { color: var(--muted); margin-top: 0.2rem; }
-  .attempt-result { color: var(--link); font-weight: 750; }
+  .attempt-result { color: var(--link); font-weight: 750; white-space: nowrap; }
+  .topics .attempt { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 820px) {
     .wrap { width: min(100% - 40px, 1120px); }
     .hero { padding-inline: 2rem; }
@@ -135,6 +133,9 @@
     .art { display: none; }
     .hero h1 { letter-spacing: -0.06em; }
     .workspace { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .attempt { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 400px) {
     .wrap { width: calc(100% - 28px); }
@@ -190,17 +191,15 @@
         </form>
       </section>
       <aside class="panel" aria-labelledby="topics-title">
-        <div class="panel-top"><h2 id="topics-title">Недавние темы</h2><span class="new-topic">＋ Новая тема</span></div>
-        <ul class="topics">
-          <li class="topic current"><span class="topic-mark" aria-hidden="true">БД</span><div><span class="topic-name">Базы данных</span><span class="topic-meta">Тест пройден · 17 ноября</span><span class="topic-result">6 из 8 · 75,0 %</span></div></li>
-          <li class="topic"><span class="topic-mark" aria-hidden="true">С</span><div><span class="topic-name">Компьютерные сети</span><span class="topic-meta">Тест пройден · 16 ноября</span><span class="topic-result">5 из 6 · 83,3 %</span></div></li>
-        </ul>
+        <div class="panel-top"><h2 id="topics-title">Недавние попытки</h2></div>
+        <p class="panel-desc" id="recent-empty">Завершённые тесты появятся здесь.</p>
+        <ul class="topics" id="recent-attempts" hidden></ul>
         <a class="history-shortcut" href="#history">Вся история →</a>
       </aside>
     </div>
   </section>
   <section id="test" class="page alternate" aria-labelledby="test-title" tabindex="-1">
-    <header class="subhead"><h1 id="test-title">Демонстрационный тест</h1><p>Выберите один вариант ответа.</p></header>
+    <header class="subhead"><h1 id="test-title">Тест по конспекту</h1><p>Выберите один вариант ответа.</p></header>
     <div class="panel question-card">
       <p id="test-empty">Сначала сформируйте тест на вкладке «Материал».</p>
       <div id="test-content" hidden>
@@ -212,7 +211,7 @@
     </div>
   </section>
   <section id="review" class="page alternate" aria-labelledby="review-title" tabindex="-1">
-    <header class="subhead"><h1 id="review-title">Разбор попытки</h1><p>Демонстрационный тест</p></header>
+    <header class="subhead"><h1 id="review-title">Разбор попытки</h1></header>
     <div class="panel question-card">
       <p id="review-empty">Разбор появится после завершения теста.</p>
       <div id="review-content" hidden>
@@ -224,25 +223,25 @@
           <button type="button" id="next-error" class="mock-button pager-arrow" aria-label="Следующая ошибка">→</button>
         </div>
       </div>
+      <p class="panel-desc" id="history-save-status" role="status" hidden></p>
       <div id="review-questions"></div>
       <div class="actions"><button type="button" id="review-errors" class="mock-button primary">Разобрать ошибки</button><button type="button" id="repeat-test" class="mock-button">Повторить тест</button></div>
       </div>
     </div>
   </section>
   <section id="history" class="page alternate" aria-labelledby="history-title" tabindex="-1">
-    <header class="subhead"><h1 id="history-title">История попыток</h1><p>Сначала недавние.</p></header>
+    <header class="subhead"><h1 id="history-title">История попыток</h1><p>Результаты сохраняются в этом браузере.</p></header>
     <div class="panel question-card">
-      <ul class="attempts">
-        <li class="attempt"><div><strong>Базы данных</strong><small>17 ноября · 8 вопросов</small></div><span class="attempt-result">6 из 8 · 75,0 %</span></li>
-        <li class="attempt"><div><strong>Компьютерные сети</strong><small>16 ноября · 6 вопросов</small></div><span class="attempt-result">5 из 6 · 83,3 %</span></li>
-        <li class="attempt"><div><strong>Базы данных</strong><small>15 ноября · 8 вопросов</small></div><span class="attempt-result">4 из 8 · 50,0 %</span></li>
-      </ul>
+      <p id="history-empty">Завершённых попыток пока нет.</p>
+      <ul class="attempts" id="attempt-history" hidden></ul>
     </div>
   </section>
 </main>
 <footer class="footer">
-  <div class="wrap footer-inner"><span>Зачёт · Учебная самопроверка</span><span>Данные на экранах демонстрационные</span></div>
+  <div class="wrap footer-inner"><span>Зачёт · Учебная самопроверка</span></div>
 </footer>
+<script src="/assets/katex/katex.min.js" defer></script>
+<script src="/assets/katex/contrib/auto-render.min.js" defer></script>
 <script src="/zachet.js" defer></script>
 </body>
 </html>

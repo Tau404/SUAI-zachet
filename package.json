@@ -1,0 +1,7 @@
+{
+  "name": "suai-zachet",
+  "private": true,
+  "dependencies": {
+    "katex": "0.19.1"
+  }
+}
